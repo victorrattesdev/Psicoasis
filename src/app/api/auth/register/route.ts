@@ -10,6 +10,9 @@ import {
 } from '@/lib/validations';
 import { signUserToken } from '@/lib/jwt';
 import { rateLimit } from '@/lib/rate-limit';
+import { setAuthCookies } from '@/lib/auth-cookie';
+import { pickEditableProfile } from '@/lib/profile';
+import { isSafeImageValue } from '@/lib/security';
 
 export async function POST(req: NextRequest) {
   const limited = rateLimit(req, { id: 'auth-register', limit: 5, windowMs: 60_000 });
@@ -17,7 +20,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { email, password, name, type, profile } = body as {
+    const { email, password, name, type, profile: rawProfile } = body as {
       email: string;
       password: string;
       name?: string;
@@ -28,6 +31,15 @@ export async function POST(req: NextRequest) {
     if (!email || !type || !password) {
       return NextResponse.json(
         { error: 'Email, senha e tipo de usuário são obrigatórios' },
+        { status: 400 }
+      );
+    }
+
+    // Só campos editáveis: permissões (cursos, avaliação) nunca vêm do cadastro.
+    const profile = pickEditableProfile(rawProfile, type);
+    if (!isSafeImageValue(profile.photoUrl)) {
+      return NextResponse.json(
+        { error: 'Imagem de perfil inválida' },
         { status: 400 }
       );
     }
@@ -85,7 +97,7 @@ export async function POST(req: NextRequest) {
           email: sanitizedEmail,
           name: sanitizeString(name) || null,
           password: passwordHash,
-          profile: profile ?? null,
+          profile,
           role: 'USER'
         }
       });
@@ -98,15 +110,22 @@ export async function POST(req: NextRequest) {
         role: created.role
       });
 
-      return NextResponse.json({
+      const publicUser = {
         id: created.id,
         email: created.email,
         name: created.name ?? '',
-        type: 'paciente',
-        role: created.role,
-        profile: (created.profile as any) ?? {},
-        token
-      }, { status: 201 });
+        type: 'paciente' as const,
+        role: created.role
+      };
+
+      return setAuthCookies(
+        NextResponse.json({
+          ...publicUser,
+          profile: (created.profile as any) ?? {}
+        }, { status: 201 }),
+        token,
+        publicUser
+      );
     }
 
     if (type === 'profissional') {
@@ -131,7 +150,7 @@ export async function POST(req: NextRequest) {
           name: sanitizeString(name) || sanitizedEmail.split('@')[0],
           password: passwordHash,
           specialties: Array.isArray(profile?.especialidades) ? profile.especialidades : [],
-          profile: profile ?? null,
+          profile,
           photoUrl: profile?.photoUrl ? sanitizeString(profile.photoUrl) : null,
           license: profile?.crp ? sanitizeString(profile.crp) : null,
           bio: profile?.bio ? sanitizeString(profile.bio) : null,
@@ -148,15 +167,22 @@ export async function POST(req: NextRequest) {
         role: 'USER'
       });
 
-      return NextResponse.json({
+      const publicUser = {
         id: created.id,
         email: created.email,
         name: created.name,
-        type: 'profissional',
-        role: 'USER',
-        profile: (created.profile as any) ?? {},
-        token
-      }, { status: 201 });
+        type: 'profissional' as const,
+        role: 'USER' as const
+      };
+
+      return setAuthCookies(
+        NextResponse.json({
+          ...publicUser,
+          profile: (created.profile as any) ?? {}
+        }, { status: 201 }),
+        token,
+        publicUser
+      );
     }
 
     return NextResponse.json(

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { requireAdminPayload } from "@/lib/auth";
+import { getAuthPayload, requireAdminPayload } from "@/lib/auth";
+import { getCourseAccess, redactSections } from "@/lib/course-access";
 
 const DEFAULT_KEY = "default";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const existing = await prisma.courseContent.findUnique({
       where: { key: DEFAULT_KEY },
@@ -14,7 +15,11 @@ export async function GET() {
     if (!existing) {
       return NextResponse.json({ sections: null });
     }
-    return NextResponse.json({ sections: existing.content ?? null });
+    const access = await getCourseAccess(await getAuthPayload(req));
+    return NextResponse.json(
+      { sections: redactSections(existing.content ?? null, access) },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") {
       return NextResponse.json(
@@ -36,6 +41,14 @@ export async function POST(req: NextRequest) {
 
     if (!Array.isArray(sections)) {
       return NextResponse.json({ error: "Formato inválido" }, { status: 400 });
+    }
+
+    // Tópicos bloqueados chegam sem os links; salvá-los apagaria os vídeos.
+    if (sections.some((s: any) => s?.locked)) {
+      return NextResponse.json(
+        { error: "Conteúdo incompleto. Recarregue a página e tente de novo." },
+        { status: 409 }
+      );
     }
 
     const saved = await prisma.courseContent.upsert({

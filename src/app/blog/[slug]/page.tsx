@@ -69,8 +69,8 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
         coverImage: true,
         category: true,
         publishedAt: true,
-        authorUser: { select: { name: true, email: true } },
-        authorTherapist: { select: { name: true, email: true } }
+        authorUser: { select: { name: true } },
+        authorTherapist: { select: { name: true } }
       }
     });
   } catch {

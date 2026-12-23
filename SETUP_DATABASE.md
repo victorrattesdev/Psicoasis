@@ -30,8 +30,7 @@ SQLite não precisa de instalação ou configuração adicional. É perfeito par
 
 4. **Inicializar dados padrão:**
    ```bash
-   # Acesse no navegador ou use curl:
-   # GET http://localhost:3000/api/auth/admin/register
+   curl -H "x-admin-init-secret: SEU_ADMIN_INIT_SECRET" http://localhost:3000/api/auth/admin/register
    ```
 
 ## 🐘 Opção 2: PostgreSQL (Produção)

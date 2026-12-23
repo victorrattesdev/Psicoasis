@@ -8,7 +8,6 @@ import Image from "@tiptap/extension-image";
 import TipTapLink from "@tiptap/extension-link";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { authHeaders } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 
 export default function NewBlogPostPage() {
@@ -200,7 +199,6 @@ export default function NewBlogPostPage() {
       const response = await fetch('/api/blog/create', {
         method: 'POST',
         headers: {
-          ...authHeaders(),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({

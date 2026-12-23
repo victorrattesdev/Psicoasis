@@ -12,7 +12,7 @@ if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma
 }
 
-// Helper function to handle Prisma errors
+// Mensagens seguras para o cliente: detalhes internos ficam só no log do servidor.
 export function handlePrismaError(error: unknown): { message: string; code?: string } {
   if (error && typeof error === 'object' && 'code' in error) {
     const prismaError = error as { code: string; meta?: any; message: string }
@@ -35,14 +35,10 @@ export function handlePrismaError(error: unknown): { message: string; code?: str
         }
       default:
         return { 
-          message: prismaError.message || 'Erro ao acessar o banco de dados',
+          message: 'Erro ao acessar o banco de dados',
           code: prismaError.code
         }
     }
-  }
-  
-  if (error instanceof Error) {
-    return { message: error.message }
   }
   
   return { message: 'Erro desconhecido ao acessar o banco de dados' }

@@ -6,16 +6,11 @@ import { useMemo, useEffect, useState } from "react";
 interface PublicTherapist {
   id: string;
   name: string;
-  email: string;
   license: string | null;
   bio: string | null;
   specialties: any; // stored as Json in Prisma; expect string[]
   photoUrl: string | null;
-  approved: boolean;
-  canPostBlog: boolean;
   profile: any;
-  createdAt: string;
-  updatedAt: string;
   approaches?: string[];
 }
 

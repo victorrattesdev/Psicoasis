@@ -1,17 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHash, timingSafeEqual } from 'crypto';
 import { prisma, handlePrismaError } from '@/lib/db';
 import { sanitizeEmail, sanitizeString } from '@/lib/validations';
 import { rateLimit } from '@/lib/rate-limit';
 
+const sha256 = (s: string) => createHash('sha256').update(s).digest();
+
 function checkSecret(req: NextRequest): boolean {
   const secret = process.env.ADMIN_INIT_SECRET;
   if (!secret) return false;
-  const provided = req.nextUrl.searchParams.get('secret');
-  return provided === secret;
+  // Header, e não query string: URLs ficam gravadas em logs e no histórico.
+  const provided = req.headers.get('x-admin-init-secret') ?? '';
+  return timingSafeEqual(sha256(provided), sha256(secret));
 }
 
 // Inicializa o admin padrão — protegido por ADMIN_INIT_SECRET
-// Uso: GET /api/auth/admin/register?secret=SEU_SECRET
+// Uso: curl -H "x-admin-init-secret: SEU_SECRET" https://SITE/api/auth/admin/register
 export async function GET(req: NextRequest) {
   const limited = rateLimit(req, { id: 'admin-init', limit: 5, windowMs: 60_000 });
   if (limited) return limited;
@@ -61,7 +65,7 @@ export async function GET(req: NextRequest) {
 }
 
 // Cria admin adicional — protegido por ADMIN_INIT_SECRET
-// Uso: POST /api/auth/admin/register?secret=SEU_SECRET
+// Uso: POST com o mesmo header e corpo { "email", "name" }
 export async function POST(req: NextRequest) {
   const limited = rateLimit(req, { id: 'admin-init', limit: 5, windowMs: 60_000 });
   if (limited) return limited;

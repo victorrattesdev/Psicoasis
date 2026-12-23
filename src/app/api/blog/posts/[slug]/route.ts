@@ -37,10 +37,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
             authorUserId: true,
             authorTherapistId: true,
             authorUser: {
-              select: { name: true, email: true }
+              select: { name: true }
             },
             authorTherapist: {
-              select: { name: true, email: true }
+              select: { name: true }
             }
           }
         });
@@ -72,10 +72,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
             authorUserId: true,
             authorTherapistId: true,
             authorUser: {
-              select: { name: true, email: true }
+              select: { name: true }
             },
             authorTherapist: {
-              select: { name: true, email: true }
+              select: { name: true }
             }
           }
         });
@@ -92,8 +92,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     if (post.published && post.publishedAt) {
       const formatted = {
         ...post,
-        author: post.authorUser?.name || post.authorTherapist?.name || 'Autor',
-        authorEmail: post.authorUser?.email || post.authorTherapist?.email
+        author: post.authorUser?.name || post.authorTherapist?.name || 'Autor'
       };
       return NextResponse.json(formatted);
     }
@@ -124,7 +123,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   } catch (error: any) {
     console.error('❌ Error loading post:', error);
     return NextResponse.json({ 
-      error: error?.message || 'Failed to load post' 
+      error: 'Failed to load post' 
     }, { status: 500 });
   }
 }

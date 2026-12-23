@@ -45,10 +45,8 @@ export default function SiteHeader() {
       }
       try {
         if (user.role === "ADMIN" || user.type === "paciente") {
-          const token = localStorage.getItem("psicoasis_token");
-          const res = await fetch(`/api/admin/users/${user.id}`, {
+          const res = await fetch(`/api/users/${user.id}`, {
             cache: "no-store",
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
           });
           if (!res.ok) return;
           const data = await res.json();
@@ -56,10 +54,8 @@ export default function SiteHeader() {
           return;
         }
         if (user.type === "profissional") {
-          const token = localStorage.getItem("psicoasis_token");
           const res = await fetch(`/api/therapists/${user.id}`, {
             cache: "no-store",
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
           });
           if (!res.ok) return;
           const data = await res.json();

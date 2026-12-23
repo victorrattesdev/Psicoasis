@@ -57,3 +57,10 @@ GEMINI.md
 .windsurfrules
 .cursor/
 .kiro/
+
+# bancos locais (nunca versionar)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.claude/

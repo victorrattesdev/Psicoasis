@@ -59,6 +59,7 @@ model User {
   sessions  Session[]
   messages  Message[]
   posts     Post[]    @relation("UserPosts")
+  therapistLinks TherapistPatient[]
   
   @@map("users")
   @@index([email])
@@ -83,11 +84,44 @@ model Therapist {
   // Relations
   sessions    Session[]
   blogPosts   Post[]    @relation("TherapistPosts")
+  patientLinks TherapistPatient[]
   
   @@map("therapists")
   @@index([email])
   @@index([approved])
   @@index([canPostBlog])
+}
+
+enum PatientLinkStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+// Vínculo terapeuta-paciente: o terapeuta pede, o paciente autoriza.
+// Só ACCEPTED dá acesso ao perfil do paciente.
+model TherapistPatient {
+  therapistId String
+  userId      String
+  status      PatientLinkStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  respondedAt DateTime?
+
+  therapist   Therapist @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([therapistId, userId])
+  @@index([userId, status])
+  @@map("therapist_patients")
+}
+
+// Tokens encerrados no logout, guardados até expirarem.
+model RevokedToken {
+  jti       String   @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
 }
 
 model Session {

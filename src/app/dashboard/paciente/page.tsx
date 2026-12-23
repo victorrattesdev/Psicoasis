@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { authHeaders } from "@/lib/api-client";
+import TherapistRequests from "@/components/TherapistRequests";
 
 export default function PacienteDashboard() {
   const { user, logout } = useAuth();
@@ -38,7 +38,7 @@ export default function PacienteDashboard() {
     const load = async () => {
       if (!user?.id) return;
       try {
-        const res = await fetch(`/api/stats/paciente?userId=${user.id}`, { cache: 'no-store', headers: authHeaders() });
+        const res = await fetch(`/api/stats/paciente?userId=${user.id}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         setCounts(data);
@@ -51,7 +51,7 @@ export default function PacienteDashboard() {
     const loadProfile = async () => {
       if (!user?.id) return;
       try {
-        const res = await fetch(`/api/users/${user.id}`, { cache: "no-store", headers: authHeaders() });
+        const res = await fetch(`/api/users/${user.id}`, { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
         setProfileData(data?.profile || {});
@@ -109,7 +109,7 @@ export default function PacienteDashboard() {
     try {
       const res = await fetch(`/api/users/${user.id}`, {
         method: "PATCH",
-        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           profile: {
             cep: profileForm.cep.trim(),
@@ -180,6 +180,8 @@ export default function PacienteDashboard() {
           Como você está se sentindo hoje? Lembre-se de que estamos aqui para apoiá-lo em sua jornada de bem-estar mental.
         </p>
       </div>
+
+      {user?.id && <TherapistRequests userId={user.id} />}
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

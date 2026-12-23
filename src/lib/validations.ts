@@ -38,8 +38,9 @@ export function validatePassword(password: string): { valid: boolean; error?: st
     return { valid: false, error: 'Senha é obrigatória' }
   }
 
-  if (password.length < 6 || password.length > 20) {
-    return { valid: false, error: 'Senha deve ter entre 6 e 20 caracteres' }
+  // 72 bytes é o máximo que o bcrypt considera.
+  if (password.length < 8 || new TextEncoder().encode(password).length > 72) {
+    return { valid: false, error: 'Senha deve ter entre 8 e 72 caracteres' }
   }
 
   if (!/[a-z]/.test(password)) {

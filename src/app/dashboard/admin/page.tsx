@@ -20,11 +20,6 @@ export default function AdminDashboard() {
   const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
   const [isLoadingActivity, setIsLoadingActivity] = useState(true);
 
-  const getAuthHeaders = (): HeadersInit => {
-    const token = localStorage.getItem("psicoasis_token");
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  };
-
   useEffect(() => {
     const load = async () => {
       setIsLoadingStats(true);
@@ -35,7 +30,6 @@ export default function AdminDashboard() {
           return;
         }
         const data = await res.json();
-        console.log('Stats loaded:', data);
         setStats(data);
       } catch (error) {
         console.error('Error loading stats:', error);
@@ -52,7 +46,6 @@ export default function AdminDashboard() {
       try {
         const res = await fetch('/api/admin/activity', {
           cache: 'no-store',
-          headers: getAuthHeaders(),
         });
         if (!res.ok) {
           console.error('Failed to load activity:', res.status);

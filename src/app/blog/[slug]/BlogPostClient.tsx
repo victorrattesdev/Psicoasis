@@ -13,8 +13,8 @@ interface Post {
   coverImage: string | null;
   category: string | null;
   publishedAt: Date | null;
-  authorUser: { name: string | null; email: string } | null;
-  authorTherapist: { name: string; email: string } | null;
+  authorUser: { name: string | null } | null;
+  authorTherapist: { name: string } | null;
 }
 
 export default function BlogPostClient({ post }: { post: Post }) {

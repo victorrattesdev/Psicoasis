@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
 import { isSafeImageValue, isValidEmailFormat } from '@/lib/security';
+import { pickEditableProfile } from '@/lib/profile';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAuth(req);
@@ -78,7 +79,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (bio !== undefined) data.bio = bio || null;
     if (crp !== undefined) data.license = crp || null;
     if (Array.isArray(specialties)) data.specialties = specialties;
-    if (profile !== undefined) data.profile = profile;
+    if (profile !== undefined) {
+      const nextProfile = pickEditableProfile(profile, 'profissional');
+      if (!isSafeImageValue(nextProfile.photoUrl)) {
+        return NextResponse.json({ error: 'URL de imagem inválida (use https)' }, { status: 400 });
+      }
+      const current = await prisma.therapist.findUnique({ where: { id }, select: { profile: true } });
+      if (!current) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      data.profile = { ...((current.profile as any) ?? {}), ...nextProfile };
+    }
 
     const updated = await prisma.therapist.update({
       where: { id },

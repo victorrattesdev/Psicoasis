@@ -74,14 +74,6 @@ export default function AdminUsersPage() {
   };
   const [createForm, setCreateForm] = useState(initialProfessionalForm);
 
-  const getAuthHeaders = (includeContentType = false): HeadersInit => {
-    const token = localStorage.getItem("psicoasis_token");
-    return {
-      ...(includeContentType ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
-  };
-
   // Same list used in registration for professionals
   const abordagensOptions = [
     "Terapia Cognitivo-Comportamental (TCC)",
@@ -176,7 +168,6 @@ export default function AdminUsersPage() {
       try {
         const res = await fetch('/api/admin/users', {
           cache: 'no-store',
-          headers: getAuthHeaders(),
         });
         if (!res.ok) return;
         const data = await res.json();
@@ -243,8 +234,8 @@ export default function AdminUsersPage() {
       if (name === "cidade") nextValue = formatOnlyLetters(value, 30);
       if (name === "estado") nextValue = formatOnlyLetters(value, 2).toUpperCase();
       if (name === "cep") nextValue = formatCep(value);
-      if (name === "senha") nextValue = value.slice(0, 20);
-      if (name === "confirmarSenha") nextValue = value.slice(0, 20);
+      if (name === "senha") nextValue = value.slice(0, 72);
+      if (name === "confirmarSenha") nextValue = value.slice(0, 72);
     }
 
     setCreateForm(prev => ({
@@ -317,8 +308,8 @@ export default function AdminUsersPage() {
     if (!createForm.cep.trim()) newErrors.cep = "CEP é obrigatório";
     else if (formatOnlyNumbers(createForm.cep, 8).length !== 8) newErrors.cep = "CEP deve ter 8 números";
     if (!createForm.senha) newErrors.senha = "Senha é obrigatória";
-    else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/.test(createForm.senha)) {
-      newErrors.senha = "Senha deve ter 6-20 caracteres, maiúscula, minúscula, número e caractere";
+    else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}$/.test(createForm.senha)) {
+      newErrors.senha = "Senha deve ter 8-72 caracteres, maiúscula, minúscula, número e caractere especial";
     }
     if (createForm.senha !== createForm.confirmarSenha) newErrors.confirmarSenha = "Senhas não coincidem";
     if (!createForm.aceitaTermos) newErrors.aceitaTermos = "Você deve aceitar os termos de uso";
@@ -356,7 +347,7 @@ export default function AdminUsersPage() {
 
       const res = await fetch('/api/admin/users', {
         method: 'POST',
-        headers: getAuthHeaders(true),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: 'profissional',
           name: createForm.nome,
@@ -412,7 +403,6 @@ export default function AdminUsersPage() {
     if (!confirm("Tem certeza que deseja excluir este usuário?")) return;
     fetch(`/api/admin/users/${userId}`, {
       method: 'DELETE',
-      headers: getAuthHeaders(),
     })
       .then(res => {
         if (!res.ok) throw new Error('delete_failed');
@@ -431,7 +421,7 @@ export default function AdminUsersPage() {
     const newRole = roleTarget.role === 'ADMIN' ? 'USER' : 'ADMIN';
     fetch(`/api/admin/users/${roleTarget.id}`, {
       method: 'PATCH',
-      headers: getAuthHeaders(true),
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ role: newRole })
     })
       .then(res => {
@@ -448,7 +438,6 @@ export default function AdminUsersPage() {
       const method = currentStatus ? 'DELETE' : 'POST';
       const res = await fetch(`/api/admin/therapists/${therapistId}/authorize-blog`, {
         method,
-        headers: getAuthHeaders(),
       });
       if (!res.ok) throw new Error('toggle_failed');
       setUsers(prev => prev.map(u => 
@@ -478,7 +467,6 @@ export default function AdminUsersPage() {
       const action = currentStatus ? 'reject' : 'approve';
       const res = await fetch(`/api/admin/therapists/${therapistId}/${action}`, { 
         method: 'POST',
-        headers: getAuthHeaders(),
       });
       if (!res.ok) throw new Error('toggle_failed');
       setUsers(prev => prev.map(u => 
@@ -585,7 +573,7 @@ export default function AdminUsersPage() {
     try {
       const res = await fetch(`/api/admin/users/${selectedUser.id}`, {
         method: 'PATCH',
-        headers: getAuthHeaders(true),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: editForm.name,
           email: editForm.email,
@@ -1299,11 +1287,11 @@ export default function AdminUsersPage() {
                           name="senha"
                           value={createForm.senha}
                           onChange={handleCreateInputChange}
-                          maxLength={20}
+                          maxLength={72}
                           className={`w-full px-3 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-green-600 focus:border-transparent ${
                             createErrors.senha ? 'border-red-500' : 'border-gray-300'
                           }`}
-                          placeholder="Até 20 caracteres"
+                          placeholder="Mínimo de 8 caracteres"
                         />
                         {createErrors.senha && <p className="text-red-500 text-sm mt-1">{createErrors.senha}</p>}
                       </div>
@@ -1316,7 +1304,7 @@ export default function AdminUsersPage() {
                           name="confirmarSenha"
                           value={createForm.confirmarSenha}
                           onChange={handleCreateInputChange}
-                          maxLength={20}
+                          maxLength={72}
                           className={`w-full px-3 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-green-600 focus:border-transparent ${
                             createErrors.confirmarSenha ? 'border-red-500' : 'border-gray-300'
                           }`}

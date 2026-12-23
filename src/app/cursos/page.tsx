@@ -2,7 +2,6 @@
 
 import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/contexts/AuthContext";
-import { authHeaders } from "@/lib/api-client";
 import { WHATSAPP_NUMBER } from "@/lib/constants";
 import { useEffect, useState } from "react";
 
@@ -17,6 +16,8 @@ type CourseSection = {
   id: string;
   label: string;
   videos: CourseVideo[];
+  /** Definido pelo servidor quando o usuário não tem acesso ao tópico. */
+  locked?: boolean;
 };
 
 const buildWhatsappPurchaseLink = (topicLabel: string) =>
@@ -163,7 +164,7 @@ export default function CursosPage() {
     setIsAccessLoading(true);
     const loadAccess = async () => {
       try {
-        const res = await fetch(`/api/users/${user.id}`, { cache: "no-store", headers: authHeaders() });
+        const res = await fetch(`/api/users/${user.id}`, { cache: "no-store" });
         if (!res.ok) throw new Error("Failed to load profile");
         const data = await res.json();
         const profile = data?.profile ?? {};
@@ -196,7 +197,7 @@ export default function CursosPage() {
     let cancelled = false;
     const loadCourses = async () => {
       try {
-        const response = await fetch("/api/courses");
+        const response = await fetch("/api/courses", { cache: "no-store" });
         if (!response.ok) return;
         const data = await response.json();
         if (!Array.isArray(data.sections) || data.sections.length === 0) return;
@@ -213,7 +214,8 @@ export default function CursosPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // Recarrega ao trocar de usuário: o servidor filtra o conteúdo por acesso.
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     if (!sections.length) return;
@@ -227,10 +229,11 @@ export default function CursosPage() {
   const activeSection = sections.find((section) => section.id === activeSectionId) ?? sections[0];
   const activeVideo = activeSection?.videos[activeVideoIndex];
   const isActiveSectionUnlocked =
-    isAdmin ||
-    isProfessional ||
-    courseAccess.monthly ||
-    (activeSection?.id ? courseAccess.topics.includes(activeSection.id) : false);
+    !activeSection?.locked &&
+    (isAdmin ||
+      isProfessional ||
+      courseAccess.monthly ||
+      (activeSection?.id ? courseAccess.topics.includes(activeSection.id) : false));
 
   const handleAddSection = () => {
     const label = newSectionLabel.trim();
@@ -377,7 +380,7 @@ export default function CursosPage() {
     try {
       const response = await fetch("/api/courses", {
         method: "POST",
-        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sections }),
       });
       if (!response.ok) {

@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { authHeaders } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -150,7 +149,7 @@ export default function ProfissionalDashboard() {
     const load = async () => {
       if (!user?.id) return;
       try {
-        const res = await fetch(`/api/stats/profissional?therapistId=${user.id}`, { cache: 'no-store', headers: authHeaders() });
+        const res = await fetch(`/api/stats/profissional?therapistId=${user.id}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         setCounts(data);
@@ -164,7 +163,7 @@ export default function ProfissionalDashboard() {
     const loadTherapist = async () => {
       if (!user?.id || user.type !== 'profissional') return;
       try {
-        const res = await fetch(`/api/therapists/${user.id}`, { cache: 'no-store', headers: authHeaders() });
+        const res = await fetch(`/api/therapists/${user.id}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (data?.photoUrl) setPhotoUrl(data.photoUrl);
@@ -203,7 +202,7 @@ export default function ProfissionalDashboard() {
       if (!user?.id || user.type !== 'profissional') return;
       setIsLoadingPatients(true);
       try {
-        const res = await fetch(`/api/therapists/${user.id}/patients`, { cache: "no-store", headers: authHeaders() });
+        const res = await fetch(`/api/therapists/${user.id}/patients`, { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
         setPatients(Array.isArray(data?.patients) ? data.patients : []);
@@ -222,7 +221,7 @@ export default function ProfissionalDashboard() {
       }
       setIsLoadingPatientDetails(true);
       try {
-        const res = await fetch(`/api/users/${selectedPatient.id}`, { cache: "no-store", headers: authHeaders() });
+        const res = await fetch(`/api/users/${selectedPatient.id}`, { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
         setSelectedPatientDetails(data);
@@ -373,7 +372,7 @@ export default function ProfissionalDashboard() {
       };
       const res = await fetch(`/api/therapists/${user.id}`, {
         method: "PATCH",
-        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: profileForm.nome,
           email: profileForm.email,
@@ -414,7 +413,7 @@ export default function ProfissionalDashboard() {
     try {
       const res = await fetch(`/api/therapists/${user.id}/patients`, {
         method: "POST",
-        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: patientEmail.trim() })
       });
       if (!res.ok) {
@@ -426,6 +425,7 @@ export default function ProfissionalDashboard() {
       setPatients(Array.isArray(data?.patients) ? data.patients : patients);
       setPatientEmail("");
       setShowAddPatientModal(false);
+      if (data?.message) setFeedbackModal({ type: "success", message: data.message });
     } catch {
       setPatientError("Não foi possível adicionar o paciente.");
     }
@@ -437,7 +437,7 @@ export default function ProfissionalDashboard() {
     try {
       const res = await fetch(`/api/therapists/${user.id}/patients`, {
         method: "DELETE",
-        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ patientId })
       });
       if (!res.ok) {
@@ -457,7 +457,7 @@ export default function ProfissionalDashboard() {
     try {
       const res = await fetch('/api/therapists/photo', {
         method: 'POST',
-        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: user.id, photoUrl })
       });
       if (!res.ok) throw new Error("photo_failed");
@@ -1239,7 +1239,7 @@ export default function ProfissionalDashboard() {
     try {
       const res = await fetch('/api/blog/create', {
         method: 'POST',
-        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: blogForm.title.trim(),
           content: editor?.getHTML().trim() || "",

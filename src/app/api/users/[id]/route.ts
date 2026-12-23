@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
 import { isSafeImageValue } from "@/lib/security";
+import { toLinkedPatientProfile } from "@/lib/profile";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAuth(req);
@@ -10,17 +11,22 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const { id } = await params;
 
-    // Autorização: o próprio usuário, um admin, ou um terapeuta vinculado a este paciente.
-    let allowed = auth.role === "ADMIN" || auth.sub === id;
-    if (!allowed && auth.type === "profissional") {
-      const therapist = await prisma.therapist.findUnique({
-        where: { id: auth.sub },
-        select: { profile: true }
+    // Autorização: o próprio usuário, um admin, ou um terapeuta aprovado que o paciente autorizou.
+    const isOwnerOrAdmin = auth.role === "ADMIN" || auth.sub === id;
+    let isLinkedTherapist = false;
+    if (!isOwnerOrAdmin && auth.type === "profissional") {
+      const link = await prisma.therapistPatient.findFirst({
+        where: {
+          therapistId: auth.sub,
+          userId: id,
+          status: "ACCEPTED",
+          therapist: { approved: true }
+        },
+        select: { userId: true }
       });
-      const patientIds = ((therapist?.profile as any)?.patientIds as string[]) ?? [];
-      allowed = Array.isArray(patientIds) && patientIds.includes(id);
+      isLinkedTherapist = link !== null;
     }
-    if (!allowed) {
+    if (!isOwnerOrAdmin && !isLinkedTherapist) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
     }
 
@@ -36,7 +42,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       id: user.id,
       name: user.name ?? "",
       email: user.email,
-      profile: (user.profile as any) ?? {}
+      profile: isOwnerOrAdmin
+        ? (user.profile as any) ?? {}
+        : toLinkedPatientProfile(user.profile)
     });
   } catch {
     return NextResponse.json({ error: "Failed to load user" }, { status: 500 });

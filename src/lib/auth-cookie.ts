@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { decodeJwt } from "jose";
 
 // Cookie do JWT: httpOnly (JS não acessa → mitiga roubo via XSS).
 export const AUTH_COOKIE = "psicoasis_token";
@@ -6,9 +7,6 @@ export const AUTH_COOKIE = "psicoasis_token";
 // UI montar instantaneamente (sem flash). O servidor NUNCA confia nele para
 // autorização — a verdade é sempre o JWT httpOnly.
 export const USER_COOKIE = "psicoasis_user";
-
-// 2 dias, alinhado com o default de JWT_EXPIRES em lib/jwt.ts.
-const MAX_AGE = 60 * 60 * 24 * 2;
 
 export type PublicUser = {
   id: string;
@@ -26,15 +24,19 @@ const baseOptions = {
 
 /** Grava o JWT (httpOnly) e os dados de exibição (legíveis) na resposta. */
 export const setAuthCookies = (res: NextResponse, token: string, user: PublicUser) => {
+  // Os cookies expiram junto com o token (JWT_EXPIRES).
+  const { exp = 0 } = decodeJwt(token);
+  const maxAge = Math.max(0, exp - Math.floor(Date.now() / 1000));
   res.cookies.set(AUTH_COOKIE, token, {
     ...baseOptions,
     httpOnly: true,
-    maxAge: MAX_AGE,
+    maxAge,
   });
-  res.cookies.set(USER_COOKIE, encodeURIComponent(JSON.stringify(user)), {
+  // cookies.set já codifica o valor; codificar aqui também quebraria a leitura.
+  res.cookies.set(USER_COOKIE, JSON.stringify(user), {
     ...baseOptions,
     httpOnly: false,
-    maxAge: MAX_AGE,
+    maxAge,
   });
   return res;
 };

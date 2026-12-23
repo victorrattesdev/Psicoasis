@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { authHeaders } from "@/lib/api-client";
 
 interface BlogPost {
   id: string;
@@ -39,7 +38,7 @@ export default function AdminBlogPage() {
         } else if (user.type === "profissional") {
           params.set("therapistId", user.id);
         }
-        const res = await fetch(`/api/blog/admin/posts?${params.toString()}`, { cache: 'no-store', headers: authHeaders() });
+        const res = await fetch(`/api/blog/admin/posts?${params.toString()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         setPosts(Array.isArray(data?.posts) ? data.posts : []);
@@ -88,7 +87,6 @@ export default function AdminBlogPage() {
       }
       const res = await fetch(`/api/blog/posts/${post.slug}?${params.toString()}`, {
         method: 'DELETE',
-        headers: authHeaders(),
       });
       
       if (res.ok) {
@@ -127,12 +125,12 @@ export default function AdminBlogPage() {
       }
 
       // Get the full post content using the edit API (works for both published and draft)
-      const getRes = await fetch(`/api/blog/posts/${post.id}?${params.toString()}`, { headers: authHeaders() });
+      const getRes = await fetch(`/api/blog/posts/${post.id}?${params.toString()}`);
       let postData;
 
       if (!getRes.ok) {
         // If not found by ID, try by slug using edit endpoint
-        const getResBySlug = await fetch(`/api/blog/posts/${post.slug}/edit?${params.toString()}`, { headers: authHeaders() });
+        const getResBySlug = await fetch(`/api/blog/posts/${post.slug}/edit?${params.toString()}`);
         if (!getResBySlug.ok) {
           alert('Erro ao carregar post para edição');
           return;
@@ -145,7 +143,7 @@ export default function AdminBlogPage() {
       // Update the post using slug
       const res = await fetch(`/api/blog/posts/${postData.slug}/edit`, {
         method: 'PUT',
-        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: postData.title || post.title,
           content: postData.content || '',
@@ -158,7 +156,7 @@ export default function AdminBlogPage() {
       
       if (res.ok) {
         // Reload posts to get updated data
-        const postsRes = await fetch(`/api/blog/admin/posts?${params.toString()}`, { cache: 'no-store', headers: authHeaders() });
+        const postsRes = await fetch(`/api/blog/admin/posts?${params.toString()}`, { cache: 'no-store' });
         if (postsRes.ok) {
           const data = await postsRes.json();
           setPosts(Array.isArray(data?.posts) ? data.posts : []);

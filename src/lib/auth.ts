@@ -1,22 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getBearerTokenFromRequest, verifyUserToken, type VerifiedPayload } from "@/lib/jwt";
+import { prisma } from "@/lib/db";
+import { getTokenFromRequest, verifyUserToken, type VerifiedPayload } from "@/lib/jwt";
 
 const unauthorized = () =>
   NextResponse.json({ error: "Não autenticado" }, { status: 401 });
 const forbidden = () =>
   NextResponse.json({ error: "Acesso negado" }, { status: 403 });
 
+/** Confere no banco se a sessão não foi encerrada e se a conta ainda vale. */
+const isSessionActive = async (payload: VerifiedPayload): Promise<boolean> => {
+  if (!payload.jti) return false;
+  const isUser = payload.type === "paciente" || payload.role === "ADMIN";
+  const [revoked, account] = await Promise.all([
+    prisma.revokedToken.findUnique({ where: { jti: payload.jti }, select: { jti: true } }),
+    isUser
+      ? prisma.user.findUnique({ where: { id: payload.sub }, select: { role: true } })
+      : prisma.therapist.findUnique({ where: { id: payload.sub }, select: { id: true } }),
+  ]);
+  if (revoked || !account) return false;
+  // Admin rebaixado perde o acesso na hora, sem esperar o token expirar.
+  return payload.role !== "ADMIN" || ("role" in account && account.role === "ADMIN");
+};
+
 /**
- * Verifica e decodifica o token Bearer da requisição.
- * Retorna o payload verificado ou null (token ausente/inválido/expirado).
+ * Verifica o token da requisição e se a sessão continua ativa.
+ * Retorna o payload ou null (token ausente/inválido/expirado/revogado).
  */
 export const getAuthPayload = async (
   req: NextRequest
 ): Promise<VerifiedPayload | null> => {
-  const token = getBearerTokenFromRequest(req);
+  const token = getTokenFromRequest(req);
   if (!token) return null;
   try {
-    return await verifyUserToken(token);
+    const payload = await verifyUserToken(token);
+    return (await isSessionActive(payload)) ? payload : null;
   } catch {
     return null;
   }

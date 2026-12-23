@@ -41,20 +41,23 @@ export type RateLimitOptions = {
  *   if (limited) return limited;
  */
 export function rateLimit(req: NextRequest, options: RateLimitOptions): NextResponse | null {
+  return rateLimitKey(`${options.id}:${getClientIp(req)}`, options.limit, options.windowMs);
+}
+
+/** Mesmo limite, com uma chave qualquer (ex.: email da conta) em vez do IP. */
+export function rateLimitKey(key: string, limit: number, windowMs: number): NextResponse | null {
   const now = Date.now();
   maybeCleanup(now);
 
-  const ip = getClientIp(req);
-  const key = `${options.id}:${ip}`;
   const bucket = buckets.get(key);
 
   if (!bucket || bucket.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + options.windowMs });
+    buckets.set(key, { count: 1, resetAt: now + windowMs });
     return null;
   }
 
   bucket.count += 1;
-  if (bucket.count > options.limit) {
+  if (bucket.count > limit) {
     const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);
     return NextResponse.json(
       { error: "Muitas tentativas. Tente novamente mais tarde." },

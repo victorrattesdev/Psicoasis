@@ -39,12 +39,12 @@ npx prisma db push
 ### 3. Inicializar Dados Padrão
 
 O sistema criará automaticamente:
-- **Admin padrão**: `admin@admin.com` (senha: `Creative1@`)
+- **Admin padrão**: definido por `ADMIN_EMAIL` e `ADMIN_PASSWORD` no `.env`
 - **Blog padrão**: "Estudos do OASIS"
 
 Você também pode inicializar manualmente fazendo uma requisição GET para:
 ```
-GET /api/auth/admin/register
+curl -H "x-admin-init-secret: SEU_ADMIN_INIT_SECRET" http://localhost:3000/api/auth/admin/register
 ```
 
 ## 📚 Estrutura do Banco de Dados
@@ -124,8 +124,8 @@ POST /api/auth/login
 ```typescript
 POST /api/auth/admin/login
 {
-  "email": "admin@admin.com",
-  "password": "Creative1@"
+  "email": "SEU_ADMIN_EMAIL",
+  "password": "SUA_ADMIN_PASSWORD"
 }
 ```
 
@@ -197,7 +197,7 @@ const posts = await prisma.post.findMany({
 ## 📝 Notas Importantes
 
 - **Senhas**: Atualmente não há hash de senhas. Em produção, implemente bcrypt ou similar.
-- **Admin padrão**: Criado automaticamente com email `admin@admin.com`
+- **Admin padrão**: Usa o email definido em `ADMIN_EMAIL`
 - **Aprovação de psicólogos**: Psicólogos precisam ser aprovados por um admin antes de aparecerem publicamente
 
 

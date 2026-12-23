@@ -1,11 +1,8 @@
 import type { NextConfig } from "next";
 
-// CSP em modo Report-Only: observa violações sem quebrar a aplicação
-// (TipTap/Tailwind usam estilos inline; Next usa scripts inline).
-// Depois de validar nos logs do browser, troque a chave para
-// "Content-Security-Policy" (enforce) e remova 'unsafe-inline' do script-src
-// adotando nonce.
-const cspReportOnly = [
+// 'unsafe-inline' em script-src é exigido pelos scripts inline do Next; removê-lo
+// pede nonce por requisição. Ainda assim, a CSP bloqueia scripts e conexões externas.
+const csp = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
@@ -15,6 +12,7 @@ const cspReportOnly = [
   "script-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "connect-src 'self'",
+  "frame-src https://www.youtube.com",
   "form-action 'self'",
 ].join("; ");
 
@@ -28,7 +26,14 @@ const securityHeaders = [
     value: "max-age=63072000; includeSubDomains; preload",
   },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  { key: "Content-Security-Policy-Report-Only", value: cspReportOnly },
+  // O modo dev do Next precisa de eval/websocket, então lá a CSP só reporta.
+  {
+    key:
+      process.env.NODE_ENV === "production"
+        ? "Content-Security-Policy"
+        : "Content-Security-Policy-Report-Only",
+    value: csp,
+  },
 ];
 
 const nextConfig: NextConfig = {

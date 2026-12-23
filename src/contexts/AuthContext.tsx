@@ -42,47 +42,34 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Lê o cookie legível "psicoasis_user" (dados não sensíveis, só para a UI). A
+// autorização real é o cookie httpOnly do token, validado no servidor.
+const readUserCookie = (): User | null => {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie
+    .split("; ")
+    .find((c) => c.startsWith("psicoasis_user="));
+  if (!match) return null;
+  try {
+    const value = decodeURIComponent(match.split("=").slice(1).join("="));
+    const parsed = JSON.parse(value);
+    if (!parsed?.id) return null;
+    return parsed as User;
+  } catch {
+    return null;
+  }
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // Começa nulo como no servidor (evita erro de hidratação); o efeito lê o cookie.
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const parseJwtPayload = (token: string) => {
-    try {
-      const payload = token.split(".")[1];
-      if (!payload) return null;
-      const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-      const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
-      const decoded = atob(padded);
-      return JSON.parse(decoded);
-    } catch {
-      return null;
-    }
-  };
-
-  const getUserFromToken = (token: string): User | null => {
-    const payload = parseJwtPayload(token);
-    if (!payload) return null;
-    if (payload.exp && Date.now() >= payload.exp * 1000) return null;
-    return {
-      id: payload.sub,
-      email: payload.email,
-      name: payload.name ?? "",
-      type: payload.type,
-      role: payload.role ?? "USER"
-    } as User;
-  };
-
   useEffect(() => {
-    const savedToken = localStorage.getItem('psicoasis_token');
-    if (savedToken) {
-      const tokenUser = getUserFromToken(savedToken);
-      if (tokenUser) {
-        setUser(tokenUser);
-      } else {
-        localStorage.removeItem('psicoasis_token');
-        localStorage.removeItem('psicoasis_user');
-      }
-    }
+    setUser(readUserCookie());
+    // Remove o token que versões antigas guardavam ao alcance de scripts.
+    localStorage.removeItem('psicoasis_token');
+    localStorage.removeItem('psicoasis_user');
     setIsLoading(false);
   }, []);
 
@@ -100,10 +87,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const data = await res.json();
       setUser(data.user);
-      if (data.token) {
-        localStorage.setItem('psicoasis_token', data.token);
-      }
-      localStorage.setItem('psicoasis_user', JSON.stringify(data.user));
       setIsLoading(false);
       return true;
     } catch (e) {
@@ -128,10 +111,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const data = await res.json();
       setUser(data.user);
-      if (data.token) {
-        localStorage.setItem('psicoasis_token', data.token);
-      }
-      localStorage.setItem('psicoasis_user', JSON.stringify(data.user));
       setIsLoading(false);
       return true;
     } catch {
@@ -193,10 +172,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: created.role ?? 'USER'
       };
       setUser(normalized);
-      if (created.token) {
-        localStorage.setItem('psicoasis_token', created.token);
-      }
-      localStorage.setItem('psicoasis_user', JSON.stringify(normalized));
       setIsLoading(false);
       return true;
     } catch (e: any) {
@@ -209,8 +184,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem('psicoasis_user');
-    localStorage.removeItem('psicoasis_token');
+    // O servidor revoga o token e limpa os cookies.
+    fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
   };
 
   const value = {

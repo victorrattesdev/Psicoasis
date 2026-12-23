@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { toPublicTherapistProfile } from '@/lib/profile';
 
 export async function GET() {
   try {
@@ -8,30 +9,24 @@ export async function GET() {
       select: {
         id: true,
         name: true,
-        email: true,
         license: true,
         bio: true,
         specialties: true,
         photoUrl: true,
-        approved: true,
-        canPostBlog: true,
         profile: true,
-        createdAt: true,
-        updatedAt: true,
       },
       orderBy: {
         name: 'asc'
       }
     });
 
-    console.log(`📊 Found ${therapists.length} approved therapist(s)`);
-
     const formatted = therapists.map(t => {
       const parsedProfile = t.profile as any;
       return {
         ...t,
         specialties: (t.specialties as any) ?? [],
-        profile: parsedProfile,
+        // Rota pública: nunca expor telefone, endereço, nascimento etc.
+        profile: toPublicTherapistProfile(t.profile),
         license: t.license ?? parsedProfile?.crp ?? null
       };
     });

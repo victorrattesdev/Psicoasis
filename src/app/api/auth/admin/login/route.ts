@@ -3,7 +3,8 @@ import { createHash, timingSafeEqual } from 'crypto';
 import { prisma, handlePrismaError } from '@/lib/db';
 import { validateEmail, sanitizeEmail } from '@/lib/validations';
 import { signUserToken } from '@/lib/jwt';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, rateLimitKey } from '@/lib/rate-limit';
+import { setAuthCookies } from '@/lib/auth-cookie';
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest();
 
@@ -33,6 +34,10 @@ export async function POST(req: NextRequest) {
     }
 
     const sanitizedEmail = sanitizeEmail(email);
+
+    // Limite por conta: vale mesmo que o atacante troque de IP.
+    const accountLimited = rateLimitKey(`admin-login-account:${sanitizedEmail}`, 30, 5 * 60_000);
+    if (accountLimited) return accountLimited;
     const expectedEmail = sanitizeEmail(adminEmail);
 
     const emailOk = timingSafeEqual(sha256(sanitizedEmail), sha256(expectedEmail));
@@ -58,17 +63,19 @@ export async function POST(req: NextRequest) {
       role: 'ADMIN'
     });
 
-    return NextResponse.json({
-      success: true,
+    const publicUser = {
+      id: admin.id,
+      email: admin.email,
+      name: admin.name ?? 'Administrador',
+      type: 'profissional' as const,
+      role: 'ADMIN' as const
+    };
+
+    return setAuthCookies(
+      NextResponse.json({ success: true, user: publicUser }),
       token,
-      user: {
-        id: admin.id,
-        email: admin.email,
-        name: admin.name ?? 'Administrador',
-        type: 'profissional',
-        role: 'ADMIN'
-      }
-    });
+      publicUser
+    );
 
   } catch (error: unknown) {
     const prismaError = handlePrismaError(error);

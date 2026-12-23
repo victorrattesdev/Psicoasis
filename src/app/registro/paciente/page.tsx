@@ -83,8 +83,8 @@ export default function PacienteRegistroPage() {
       if (name === "estado") nextValue = formatOnlyLetters(value, 2).toUpperCase();
       if (name === "cep") nextValue = formatCep(value);
       if (name === "endereco") nextValue = value.slice(0, 60);
-      if (name === "senha") nextValue = value.slice(0, 20);
-      if (name === "confirmarSenha") nextValue = value.slice(0, 20);
+      if (name === "senha") nextValue = value.slice(0, 72);
+      if (name === "confirmarSenha") nextValue = value.slice(0, 72);
     }
 
     setFormData(prev => ({
@@ -124,8 +124,8 @@ export default function PacienteRegistroPage() {
     if (!formData.cep.trim()) newErrors.cep = "CEP é obrigatório";
     else if (formatOnlyNumbers(formData.cep, 8).length !== 8) newErrors.cep = "CEP deve ter 8 números";
     if (!formData.senha) newErrors.senha = "Senha é obrigatória";
-    else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/.test(formData.senha)) {
-      newErrors.senha = "Senha deve ter 6-20 caracteres, maiúscula, minúscula, número e caractere";
+    else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}$/.test(formData.senha)) {
+      newErrors.senha = "Senha deve ter 8-72 caracteres, maiúscula, minúscula, número e caractere especial";
     }
     if (formData.senha !== formData.confirmarSenha) newErrors.confirmarSenha = "Senhas não coincidem";
     if (!formData.aceitaTermos) newErrors.aceitaTermos = "Você deve aceitar os termos de uso";
@@ -415,11 +415,11 @@ export default function PacienteRegistroPage() {
                     name="senha"
                     value={formData.senha}
                     onChange={handleInputChange}
-                    maxLength={20}
+                    maxLength={72}
                     className={`w-full px-3 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-[#d4af37] focus:border-transparent ${
                       errors.senha ? 'border-red-500' : 'border-gray-400'
                     }`}
-                    placeholder="Até 20 caracteres"
+                    placeholder="Mínimo de 8 caracteres"
                   />
                   {errors.senha && <p className="text-red-500 text-sm mt-1">{errors.senha}</p>}
                 </div>
@@ -434,7 +434,7 @@ export default function PacienteRegistroPage() {
                     name="confirmarSenha"
                     value={formData.confirmarSenha}
                     onChange={handleInputChange}
-                    maxLength={20}
+                    maxLength={72}
                     className={`w-full px-3 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-[#d4af37] focus:border-transparent ${
                       errors.confirmarSenha ? 'border-red-500' : 'border-gray-400'
                     }`}

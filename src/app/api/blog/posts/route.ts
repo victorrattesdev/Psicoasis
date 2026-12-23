@@ -27,10 +27,10 @@ export async function GET(req: NextRequest) {
         metaTitle: true,
         metaDescription: true,
         authorUser: {
-          select: { name: true, email: true },
+          select: { name: true },
         },
         authorTherapist: {
-          select: { name: true, email: true },
+          select: { name: true },
         },
       },
       orderBy: { publishedAt: "desc" },

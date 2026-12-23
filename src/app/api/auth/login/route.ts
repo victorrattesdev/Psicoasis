@@ -3,7 +3,8 @@ import bcrypt from 'bcryptjs';
 import { prisma, handlePrismaError } from '@/lib/db';
 import { validateEmail, sanitizeEmail } from '@/lib/validations';
 import { signUserToken } from '@/lib/jwt';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, rateLimitKey } from '@/lib/rate-limit';
+import { setAuthCookies } from '@/lib/auth-cookie';
 
 export async function POST(req: NextRequest) {
   const limited = rateLimit(req, { id: 'auth-login', limit: 10, windowMs: 60_000 });
@@ -34,6 +35,10 @@ export async function POST(req: NextRequest) {
 
     const sanitizedEmail = sanitizeEmail(email);
 
+    // Limite por conta: vale mesmo que o atacante troque de IP.
+    const accountLimited = rateLimitKey(`login-account:${sanitizedEmail}`, 30, 5 * 60_000);
+    if (accountLimited) return accountLimited;
+
     if (type === 'paciente') {
       const user = await prisma.user.findFirst({
         where: { email: sanitizedEmail }
@@ -62,17 +67,19 @@ export async function POST(req: NextRequest) {
         role: user.role
       });
 
-      return NextResponse.json({
-        success: true,
+      const publicUser = {
+        id: user.id,
+        email: user.email,
+        name: user.name ?? '',
+        type: 'paciente' as const,
+        role: user.role
+      };
+
+      return setAuthCookies(
+        NextResponse.json({ success: true, user: publicUser }),
         token,
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name ?? '',
-          type: 'paciente',
-          role: user.role
-        }
-      });
+        publicUser
+      );
     }
 
     if (type === 'profissional') {
@@ -103,19 +110,22 @@ export async function POST(req: NextRequest) {
         role: 'USER'
       });
 
-      return NextResponse.json({
-        success: true,
+      const publicUser = {
+        id: therapist.id,
+        email: therapist.email,
+        name: therapist.name,
+        type: 'profissional' as const,
+        role: 'USER' as const
+      };
+
+      return setAuthCookies(
+        NextResponse.json({
+          success: true,
+          user: { ...publicUser, approved: therapist.approved, canPostBlog: therapist.canPostBlog }
+        }),
         token,
-        user: {
-          id: therapist.id,
-          email: therapist.email,
-          name: therapist.name,
-          type: 'profissional',
-          role: 'USER',
-          approved: therapist.approved,
-          canPostBlog: therapist.canPostBlog
-        }
-      });
+        publicUser
+      );
     }
 
     return NextResponse.json(
